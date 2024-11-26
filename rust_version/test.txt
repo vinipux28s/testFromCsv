@@ -1,0 +1,52 @@
+---------TEST FROM CSV-------
+
+
+
+
+1. poultry - 
+2. sensible - 
+3. phony - 
+4. charm - 
+5. judiciary - 
+6. uphold - 
+7. deception - 
+8. furlouth - 
+9. reliance - 
+10. not have a dime to one’s name - 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+1. poultry - птица
+2. sensible - reasonable
+3. phony - фальшивка
+4. charm - очарование
+5. judiciary - судебная система
+6. uphold - поддерживать
+7. deception - обман
+8. furlouth - to give someone permission to be absent from the armed services; work; or prison for a period of time;
+9. reliance - "опора
+10. not have a dime to one’s name - не иметь ни гроша
+
+
+
+
+
+---------TEST FROM CSV-------
+created by viniwell28 on github
