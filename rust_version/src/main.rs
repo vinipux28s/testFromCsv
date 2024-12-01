@@ -72,6 +72,10 @@ fn parse_args() -> Option<Vec<String>>{
             settings.save(CACHE_FILE_NAME);
             return None
         }
+        if env_args[i] == "--settings" {
+            println!("{}", settings);
+            return None
+        }
     }
 
     Some(args)

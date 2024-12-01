@@ -1,3 +1,4 @@
+use std::fmt::Formatter;
 use std::fs::File;
 use std::io::Write;
 use crate::{CACHE_FILE_NAME};
@@ -59,4 +60,12 @@ impl Settings {
         }
     }
 
+}
+
+
+
+impl std::fmt::Display for Settings {
+    fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
+        write!(f, "\nDefault input file: {}\nDefault output file: {}\n", self.default_input_file, self.default_output_file)
+    }
 }
