@@ -3,16 +3,21 @@ mod parser;
 
 use std::process::exit;
 use std::fs::File;
-use std::io::Write;
+use std::io::{self, Write};
+use crossterm::{execute, terminal::{Clear, ClearType}};
 use std::string::ToString;
 use crate::parser::{parse_csv, parse_html};
-/*-f - from column
+/*
+--test - to run real-time test
+-f - from column
 -t - to column
 -A - amount
 -I - input file
 -O output file
 --set_default_input - set default input file
---set_default_output - set default output file*/
+--set_default_output - set default output file
+--settings - show settings
+*/
 
 //static ENV_ARGS: &Vec<String> = &std::env::args().collect();
 static CACHE_FILE_NAME: &str = "cache.txt";
@@ -31,7 +36,8 @@ fn parse_args() -> Option<Vec<String>>{
         "TRANSLATION".to_string(),
         "10".to_string(),
         (&settings.default_input_file).to_string(),
-        (&settings.default_output_file).to_string()
+        (&settings.default_output_file).to_string(),
+        "0".to_string() // false
     ];
 
     for i in 0..env_args.len() {
@@ -44,35 +50,29 @@ fn parse_args() -> Option<Vec<String>>{
             -O output file
             \n");
             return None
-        }
-        if env_args[i] == "-f" {
-            args[0] = env_args[i+1].clone();
-        }
-        if env_args[i] == "-t" {
+        } else if env_args[i] == "-f" {
+            args[0] = env_args[i + 1].clone();
+        } else if env_args[i] == "-t" {
             args[1] = env_args[i+1].clone();
-        }
-        if env_args[i] == "-A" {
+        } else if env_args[i] == "-A" {
             args[2] = env_args[i+1].clone();
-        }
-        if env_args[i] == "-I" {
+        } else if env_args[i] == "-I" {
             args[3] = env_args[i+1].clone();
-        }
-        if env_args[i] == "-O" {
+        } else if env_args[i] == "-O" {
             args[4] = env_args[i+1].clone();
-        }
-        if env_args[i] == "--set_default_input" {
+        } else if env_args[i] == "--set_default_input" {
             settings.set_default_input(env_args[i+1].as_str());
             settings.save(CACHE_FILE_NAME);
             return None
-        }
-        if env_args[i] == "--set_default_output" {
+        }else if env_args[i] == "--set_default_output" {
             settings.set_default_output(env_args[i+1].as_str());
             settings.save(CACHE_FILE_NAME);
             return None
-        }
-        if env_args[i] == "--settings" {
+        }else if env_args[i] == "--settings" {
             println!("{}", settings);
             return None
+        } else if env_args[i] == "--test" {
+            args[5] = "1".to_string();
         }
     }
 
@@ -144,6 +144,11 @@ fn write_to_file(file_name: &str, data: &str){
 }
 
 
+
+fn clear_terminal() {
+    execute!(io::stdout(), Clear(ClearType::All)).expect("ERROR: Failed to clear terminal\n");
+    print!("\x1B[1;1H");
+}
 fn main() {
     let args: Vec<String>;
     if let Some(result) = parse_args() {
@@ -180,16 +185,56 @@ fn main() {
     }
 
 
+    if (args[5] == "0") {
+        let output_string:String = create_test_text(&parsed_data);
+        write_to_file(&args[4], &output_string);
 
-    let output_string:String = create_test_text(&parsed_data);
+        println!("Test is successfully created and written in to {}\n", args[4]);
+        exit(0);
+
+    } else{
+        clear_terminal();
+
+        let mut user_answers: Vec<String> = vec![];
+
+        for i in 0..parsed_data.len() {
+            println!("{}. {} : ", i+1, parsed_data[i].0);
+            let mut user_answer = String::new();
+            match io::stdin().read_line(&mut user_answer){
+                Ok(_) => {},
+                Err(_) => {
+                    println!("ERROR: Failed to read input\n");
+                    exit(1);
+                }
+            }
+            if user_answer.trim() == "%EXIT%" {
+                println!("Okay, exiting...");
+                exit(0);
+            }
+            user_answers.push(user_answer.trim().to_string());
+            clear_terminal();
+        }
+
+        println!("Test overview: \n");
+        let mut correct_count: i32 = 0;
+        for i in 0..parsed_data.len() {
+            if user_answers[i] == parsed_data[i].1 || user_answers[i] == "%CORRECT%" {
+                correct_count += 1;
+                println!("{}. {} - {}. Correct✔️\n", i+1, parsed_data[i].0, user_answers[i]);
+            } else{
+                println!("{}. {} - Correct answer is \"{}\", but you entered \"{}\". Incorrect❌\n", i+1, parsed_data[i].0, parsed_data[i].1,user_answers[i]);
+            }
+
+        }
+
+        println!("\n-----------------------------------\n\n");
+
+        println!("You got {}%({} / {})", (correct_count as f32 / parsed_data.len() as f32) * 100.0, correct_count, parsed_data.len());
+    }
 
 
-    write_to_file(&args[4], &output_string);
 
 
-    println!("Test is successfully created and written in to {}\n", args[4]);
-
-    exit(0);
 
 }
 

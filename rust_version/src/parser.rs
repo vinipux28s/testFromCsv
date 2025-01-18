@@ -157,7 +157,6 @@ pub fn parse_html(data: &str, from_field:&str, to_field: &str, amount: &str) -> 
         }
 
         let cells: Vec<_> = lines[index].select(&cell_selector).collect();
-        //result.push((cells[from_field_index as usize].text().collect::<Vec<_>>()[0].to_string(), cells[to_field_index as usize].text().collect::<Vec<_>>()[0].to_string()));
         result.push((  get_visible_text(cells[from_field_index as usize]),   get_visible_text(cells[to_field_index as usize])  ) );
         lines.remove(index);
 
