@@ -1,15 +1,11 @@
 mod settings;
+mod parser;
 
-use std::cmp::max;
+use std::process::exit;
 use std::fs::File;
 use std::io::Write;
 use std::string::ToString;
-use rand::{random, Rng};
-use rand::seq::SliceRandom;
-
-
-
-
+use crate::parser::{parse_csv, parse_html};
 /*-f - from column
 -t - to column
 -A - amount
@@ -99,78 +95,6 @@ fn get_data_from_file(file_path: &str) -> Option<String> {
 }
 
 
-fn find<T: std::cmp::PartialEq>(array: &Vec<T>, item: &T) -> Option<usize> {
-    let mut index:usize = 0;
-
-    for i in array{
-        if (*i == *item){
-            return Some(index);
-        }
-        index += 1;
-    }
-
-    None
-}
-
-fn parse_data(data: &str, from_field:&str, to_field: &str, amount: &str) -> Result<Vec<(String, String)>, String> {
-    let mut result: Vec<(String, String)> = Vec::new();
-
-    // todo: check if works with &str
-    let mut lines: Vec<&str> = data.split('\n').map(|x| x).collect();
-    let mut fields: Vec<&str> = lines[0].split(",").map(|x| x).collect();
-    let binding = fields[0].replace("\u{feff}", "");
-    fields[0] = &*binding; // get rid of \ufeff
-
-
-    //try to find index of 'from' field
-    let from_field_index:usize;
-    if let Some(result) = find(&fields, &from_field){
-        from_field_index = result;
-    }else{ return Err(format!("ERROR: Couldn't find column with name '{}'\n", from_field)); }
-
-    //try to find index of 'to' field
-    let to_field_index:usize;
-    if let Some(result) = find(&fields, &to_field){
-        to_field_index = result;
-    }else{ return Err(format!("ERROR: Couldn't find column with name '{}'\n", from_field)); }
-
-
-    let mut amount_of_words:i32;
-    if amount == "*"{
-        amount_of_words = lines.len() as i32;
-    } else {
-        amount_of_words = match amount.parse() {
-            Ok(res) => {
-                res
-            }
-            Err(_) => {
-                return Err("ERROR: Amount must be numeric\n".to_string());
-            }
-        }
-    }
-
-    //send warning, if amount is bigger than amount of lines
-    if amount_of_words > lines.len() as i32 {
-        println!("WARNING: Amount specified {} is bigger than amount of lines in file({})\n", amount, lines.len().to_string().as_str());
-        amount_of_words = lines.len() as i32;
-    }
-
-
-    let mut rng = rand::thread_rng();
-    let mut max_line_index = lines.len() as i32 - 1;
-    for _ in 0..max_line_index{
-        let index = rng.gen_range(1..=max_line_index);
-        let mut line = lines[index as usize].split(',');
-        result.push((line.nth(from_field_index).unwrap().parse().unwrap(), line.nth(to_field_index).unwrap().parse().unwrap()));
-        lines.remove(index as usize);
-
-        max_line_index -= 1;
-    }
-
-
-    Ok(result)
-}
-
 
 fn create_test_text(data: &Vec<(String, String)>) -> String {
     let mut output_string:String = "---------TEST FROM CSV-------\n\n\n\n\n".to_string();  //string, which contains value which should be written to output file
@@ -195,6 +119,7 @@ fn create_test_text(data: &Vec<(String, String)>) -> String {
 
     output_string
 }
+
 
 
 fn write_to_file(file_name: &str, data: &str){
@@ -233,12 +158,27 @@ fn main() {
 
 
     let parsed_data: Vec<(String, String)>;
-    match parse_data(&data, &args[0], &args[1], &args[2]){
-        Ok(result) => { parsed_data = result },
-        Err(e) => {
-            println!("{}", e); return;
+    if args[3].ends_with(".csv") {
+        match parse_csv(&data, &args[0], &args[1], &args[2]){
+            Ok(result) => { parsed_data = result },
+            Err(e) => {
+                println!("{}", e);
+                exit(1);
+            }
         }
+    } else if args[3].ends_with(".html") {
+        match parse_html(&data, &args[0], &args[1], &args[2]){
+            Ok(result) => { parsed_data = result },
+            Err(e) => {
+                println!("{}", e);
+                exit(1);
+            }
+        }
+    } else {
+        println!("ERROR: Unsupported file format\n");
+        exit(1);
     }
+
 
 
     let output_string:String = create_test_text(&parsed_data);
@@ -249,6 +189,7 @@ fn main() {
 
     println!("Test is successfully created and written in to {}\n", args[4]);
 
+    exit(0);
 
 }
 
