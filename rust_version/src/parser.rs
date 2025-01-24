@@ -1,5 +1,8 @@
 use rand::Rng;
 use scraper::{ElementRef, Html, Selector};
+use crate::line::{Line, get_visible_text};
+
+
 
 fn find<T: std::cmp::PartialEq>(array: &Vec<T>, item: &T) -> Option<usize> {
     let mut index:usize = 0;
@@ -73,7 +76,7 @@ pub fn parse_csv(data: &str, from_field:&str, to_field: &str, amount: &str) -> R
 
 
 
-fn get_visible_text(element: ElementRef) -> String {
+/*fn get_visible_text(element: ElementRef) -> String {
     let mut result: String;
     let all_children_elements_text = element.text().collect::<Vec<_>>();
 
@@ -84,7 +87,7 @@ fn get_visible_text(element: ElementRef) -> String {
     }
 
     result
-}
+}*/
 
 pub fn parse_html(data: &str, from_field:&str, to_field: &str, amount: &str) -> Result<Vec<(String, String)>, String> {
     let mut result: Vec<(String, String)> = Vec::new();
@@ -145,7 +148,7 @@ pub fn parse_html(data: &str, from_field:&str, to_field: &str, amount: &str) -> 
     }
 
 
-    let cell_selector = Selector::parse("td").unwrap();
+
 
     let mut rng = rand::thread_rng();
     for i in 0..amount_of_words{
@@ -156,8 +159,9 @@ pub fn parse_html(data: &str, from_field:&str, to_field: &str, amount: &str) -> 
             index = rng.gen_range(1..=lines.len()-1);
         }
 
-        let cells: Vec<_> = lines[index].select(&cell_selector).collect();
-        result.push((  get_visible_text(cells[from_field_index as usize]),   get_visible_text(cells[to_field_index as usize])  ) );
+
+        let line = Line::new(lines[index]);
+        result.push((line.at(from_field_index as usize), line.at(to_field_index as usize)  ) );
         lines.remove(index);
 
     }
