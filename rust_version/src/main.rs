@@ -203,7 +203,7 @@ fn main() {
     }
 
 
-    if (args[5] == "0") {
+    if args[5] == "0" {
         let output_string:String = create_test_text(&parsed_data);
         write_to_file(&args[4], &output_string);
 

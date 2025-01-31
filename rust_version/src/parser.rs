@@ -1,5 +1,5 @@
 use rand::Rng;
-use scraper::{ElementRef, Html, Selector};
+use scraper::{Html, Selector};
 use crate::line::{Line};
 use crate::condition::{simplify_expression};
 use crate::FIELDS;
@@ -69,7 +69,7 @@ pub fn get_fields(document: &Html, ) -> Vec<String> {
 
     let field_selector = Selector::parse("thead > tr > th").unwrap();
     let fields: Vec<_> = document.select(&field_selector).collect();
-    for i in 0..fields.len()-1 {
+    for i in 0..fields.len() {
         let inner_html = fields[i].inner_html();
         if let Some(res) = inner_html.rfind('>') {
             result.push(inner_html[res + 1..].parse().unwrap());

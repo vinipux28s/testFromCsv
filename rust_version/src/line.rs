@@ -9,10 +9,10 @@ pub(crate) struct Line{
 
 
 fn get_visible_text(element: ElementRef) -> String {
-    let mut result: String;
+    let result: String;
     let all_children_elements_text = element.text().collect::<Vec<_>>();
 
-    if (all_children_elements_text.len() > 0){
+    if all_children_elements_text.len() > 0 {
         result = all_children_elements_text.join("");
     } else{
         result = "".parse().unwrap();
@@ -38,12 +38,12 @@ impl Line {
 
     pub fn at(&self, index: usize) -> String { self.data[index].clone() }
 
-    pub fn field_equals(&self, index: usize, value: &str) -> bool { self.data[index] == value }
+    /*pub fn field_equals(&self, index: usize, value: &str) -> bool { self.data[index] == value }
 
     pub fn field_contains(&self, index: usize, value: &str) -> bool { self.data[index].contains(value) }
 
     pub fn field_starts_with(&self, index: usize, value: &str) -> bool { self.data[index].starts_with(value) }
 
-    pub fn field_ends_with(&self, index: usize, value: &str) -> bool { self.data[index].ends_with(value) }
+    pub fn field_ends_with(&self, index: usize, value: &str) -> bool { self.data[index].ends_with(value) }*/
 
 }

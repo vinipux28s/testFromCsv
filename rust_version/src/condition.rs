@@ -1,11 +1,7 @@
-use std::sync::Mutex;
-use once_cell::sync::Lazy;
 use crate::FIELDS;
 use crate::line::Line;
 use crate::utils::find;
 
-
-static COMPLEX_VALUES: Lazy<Mutex<Vec<String>>> = Lazy::new(|| Mutex::new(vec![]));
 
 
 enum Operator {
@@ -36,10 +32,33 @@ pub fn tokenize(input: &str) -> Vec<String> {
     let mut tokens = Vec::new();
     let mut current_token = String::new();
 
-    let mut chars = input.chars().peekable();
+    let chars: Vec<char> = input.chars().collect();
 
-    while let Some(c) = chars.next() {
+
+    let mut i: usize = 0;
+    while i < chars.len() {
+        let c = chars[i];
         match c {
+            '"' => {
+                if !current_token.is_empty() {
+                    tokens.push(current_token.clone());
+                    current_token.clear();
+                }
+
+                'complex_value_loop: while i < chars.len() {
+                    i += 1;
+                    match chars[i] {
+                        '"' => {
+                            tokens.push(current_token.clone());
+                            current_token.clear();
+                            break 'complex_value_loop;
+                        }
+                        _ => {
+                            current_token.push(chars[i]);
+                        }
+                    }
+                }
+            }
             ' ' | '\t' | '\n' => {
                 if !current_token.is_empty() {
                     tokens.push(current_token.clone());
@@ -47,9 +66,8 @@ pub fn tokenize(input: &str) -> Vec<String> {
                 }
             },
             '*' | '|' | '$' => {
-                if let Some(&next_char) = chars.peek() {
-                    if next_char == '=' {
-                        chars.next();
+                if let Some(next_char) = chars.get(i + 1) {
+                    if *next_char == '=' {
 
                         if !current_token.is_empty() {
                             tokens.push(current_token.clone());
@@ -82,6 +100,7 @@ pub fn tokenize(input: &str) -> Vec<String> {
                 current_token.push(c);
             }
         }
+        i += 1;
     }
     if !current_token.is_empty() {
         tokens.push(current_token);
