@@ -1,6 +1,12 @@
+use once_cell::sync::Lazy;
+use std::sync::Mutex;
+
 mod settings;
 mod parser;
 mod line;
+mod condition;
+mod utils;
+
 
 use std::process::exit;
 use std::fs::File;
@@ -8,6 +14,8 @@ use std::io::{self, Write};
 use crossterm::{execute, terminal::{Clear, ClearType}};
 use std::string::ToString;
 use crate::parser::{parse_csv, parse_html};
+use crate::condition::{tokenize};
+
 /*
 --test - to run real-time test
 -f - from column
@@ -22,6 +30,7 @@ use crate::parser::{parse_csv, parse_html};
 
 //static ENV_ARGS: &Vec<String> = &std::env::args().collect();
 static CACHE_FILE_NAME: &str = "cache.txt";
+static FIELDS: Lazy<Mutex<Vec<String>>> = Lazy::new(|| Mutex::new(vec![]));
 
 
 
@@ -38,7 +47,8 @@ fn parse_args() -> Option<Vec<String>>{
         "10".to_string(),
         (&settings.default_input_file).to_string(),
         (&settings.default_output_file).to_string(),
-        "0".to_string() // false
+        "0".to_string(), // false
+        "".to_string() // conditions
     ];
 
     for i in 0..env_args.len() {
@@ -74,6 +84,8 @@ fn parse_args() -> Option<Vec<String>>{
             return None
         } else if env_args[i] == "--test" {
             args[5] = "1".to_string();
+        } else if env_args[i] == "--where" {
+            args[6] = env_args[i+1].clone();
         }
     }
 
@@ -150,11 +162,16 @@ fn clear_terminal() {
     execute!(io::stdout(), Clear(ClearType::All)).expect("ERROR: Failed to clear terminal\n");
     print!("\x1B[1;1H");
 }
+
+
 fn main() {
     let args: Vec<String>;
     if let Some(result) = parse_args() {
         args = result;
     } else { return; }
+
+
+    let mut condition_tokens = tokenize(args[6].as_str());
 
 
     let data:String;
@@ -173,7 +190,7 @@ fn main() {
             }
         }
     } else if args[3].ends_with(".html") {
-        match parse_html(&data, &args[0], &args[1], &args[2]){
+        match parse_html(&data, &args[0], &args[1], &args[2], &mut condition_tokens){
             Ok(result) => { parsed_data = result },
             Err(e) => {
                 println!("{}", e);
@@ -238,5 +255,20 @@ fn main() {
 
 
 }
+
+
+/*fn main(){
+    let input = "!(testing=testing || notcorrect*=notright) && startswith|=start";
+    //let result = condition::tokenize(input);
+    match condition::simplify_expression(&mut condition::tokenize(input)){
+        Ok(res) => {
+            println!("Result: {}", res);
+        }
+        Err(e) => {
+            println!("Error occurred: {}", e);
+        }
+    }
+
+}*/
 
 

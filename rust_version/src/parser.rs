@@ -1,21 +1,10 @@
 use rand::Rng;
 use scraper::{ElementRef, Html, Selector};
-use crate::line::{Line, get_visible_text};
+use crate::line::{Line};
+use crate::condition::{simplify_expression};
+use crate::FIELDS;
+use crate::utils::find;
 
-
-
-fn find<T: std::cmp::PartialEq>(array: &Vec<T>, item: &T) -> Option<usize> {
-    let mut index:usize = 0;
-
-    for i in array{
-        if *i == *item {
-            return Some(index);
-        }
-        index += 1;
-    }
-
-    None
-}
 
 pub fn parse_csv(data: &str, from_field:&str, to_field: &str, amount: &str) -> Result<Vec<(String, String)>, String> {
     let mut result: Vec<(String, String)> = Vec::new();
@@ -75,63 +64,68 @@ pub fn parse_csv(data: &str, from_field:&str, to_field: &str, amount: &str) -> R
 }
 
 
-
-/*fn get_visible_text(element: ElementRef) -> String {
-    let mut result: String;
-    let all_children_elements_text = element.text().collect::<Vec<_>>();
-
-    if (all_children_elements_text.len() > 0){
-        result = all_children_elements_text.join("");
-    } else{
-        result = "".parse().unwrap();
-    }
-
-    result
-}*/
-
-pub fn parse_html(data: &str, from_field:&str, to_field: &str, amount: &str) -> Result<Vec<(String, String)>, String> {
-    let mut result: Vec<(String, String)> = Vec::new();
-
-    let document = Html::parse_document(data);
-
-
-    let mut from_field_index: i32 = -1;
-    let mut to_field_index: i32 = -1;
+pub fn get_fields(document: &Html, ) -> Vec<String> {
+    let mut result: Vec<String> = Vec::new();
 
     let field_selector = Selector::parse("thead > tr > th").unwrap();
     let fields: Vec<_> = document.select(&field_selector).collect();
     for i in 0..fields.len()-1 {
         let inner_html = fields[i].inner_html();
-        let field;
         if let Some(res) = inner_html.rfind('>') {
-            field = &inner_html[res+1 ..];
+            result.push(inner_html[res + 1..].parse().unwrap());
         } else{
-            field = &inner_html;
+            result.push(inner_html.parse().unwrap());
         }
+    }
 
-        if field == from_field {
-            from_field_index = i as i32;
-        } else if field == to_field {
-            to_field_index = i as i32;
-        }
-    }
-    if from_field_index == -1 {
-        return Err(format!("ERROR: Couldn't find column with name '{}'\n", from_field));
-    }
-    if to_field_index == -1 {
-        return Err(format!("ERROR: Couldn't find column with name '{}'\n", to_field));
-    }
+    result
+}
+
+
+
+pub fn parse_html(data: &str, from_field:&str, to_field: &str, amount: &str, condition_tokens: &mut Vec<String>) -> Result<Vec<(String, String)>, String> {
+    let mut result: Vec<(String, String)> = Vec::new();
+
+    let document = Html::parse_document(data);
+
+    let fields = get_fields(&document);
+    *FIELDS.lock().unwrap() = fields;
+    let from_field_index: i32;
+    let to_field_index: i32;
+
+    if let Some(result) = find(&FIELDS.lock().unwrap(), &(from_field.parse().unwrap())){
+        from_field_index = result as i32;
+    }else{ return Err(format!("ERROR: Couldn't find column with name '{}'\n", from_field)); }
+
+    if let Some(result) = find(&FIELDS.lock().unwrap(), &(to_field.parse().unwrap())){
+        to_field_index = result as i32;
+    }else{ return Err(format!("ERROR: Couldn't find column with name '{}'\n", to_field)); }
 
 
 
     let line_selector = Selector::parse("tbody > tr").unwrap();
-    let mut lines: Vec<_> = document.select(&line_selector).collect();
+    let mut lines: Vec<_> = document.select(&line_selector).map(|el| Line::new(el)).collect();
 
-    let mut amount_of_words:i32;
-    if amount == "*"{
-        amount_of_words = lines.len() as i32;
-    } else {
-        amount_of_words = match amount.parse() {
+    for i in (0..lines.len()).rev() {
+        let satisfies_requirement: bool;
+        match simplify_expression(&mut condition_tokens.clone(), &lines[i]){
+            Ok(res) => satisfies_requirement = res,
+            Err(e) => {
+                println!("{}", e);
+                std::process::exit(1);
+            }
+        }
+        if !satisfies_requirement{
+            lines.remove(i);
+        }
+    }
+
+
+    let mut amount_of_words_needed:i32;
+    if amount == "*" {
+        amount_of_words_needed = lines.len() as i32;
+    }else {
+        amount_of_words_needed = match amount.parse() {
             Ok(res) => {
                 res
             }
@@ -142,26 +136,25 @@ pub fn parse_html(data: &str, from_field:&str, to_field: &str, amount: &str) -> 
     }
 
     //send warning, if amount is bigger than amount of lines
-    if amount_of_words > lines.len() as i32 {
-        println!("WARNING: Amount specified {} is bigger than amount of lines in file({})\n", amount, lines.len().to_string().as_str());
-        amount_of_words = lines.len() as i32;
+    if amount_of_words_needed > lines.len() as i32 {
+        println!("WARNING: Amount specified {} is bigger than amount of lines, satisfying conditions({})\n", amount, lines.len());
+        amount_of_words_needed = lines.len() as i32;
     }
 
 
 
 
     let mut rng = rand::thread_rng();
-    for i in 0..amount_of_words{
+    for i in 0..amount_of_words_needed{
         let index:usize;
-        if i == amount_of_words-1{
+        if i == amount_of_words_needed-1{
             index = 0;
         }else{
             index = rng.gen_range(1..=lines.len()-1);
         }
 
 
-        let line = Line::new(lines[index]);
-        result.push((line.at(from_field_index as usize), line.at(to_field_index as usize)  ) );
+        result.push((lines[index].at(from_field_index as usize), lines[index].at(to_field_index as usize)  ) );
         lines.remove(index);
 
     }

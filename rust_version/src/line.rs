@@ -8,7 +8,7 @@ pub(crate) struct Line{
 
 
 
-pub fn get_visible_text(element: ElementRef) -> String {
+fn get_visible_text(element: ElementRef) -> String {
     let mut result: String;
     let all_children_elements_text = element.text().collect::<Vec<_>>();
 
@@ -23,6 +23,7 @@ pub fn get_visible_text(element: ElementRef) -> String {
 
 
 impl Line {
+
     pub fn new(line_html: ElementRef) -> Line {
         let cell_selector = Selector::parse("td").unwrap();
         let cells: Vec<_> = line_html.select(&cell_selector).collect();
@@ -37,5 +38,12 @@ impl Line {
 
     pub fn at(&self, index: usize) -> String { self.data[index].clone() }
 
+    pub fn field_equals(&self, index: usize, value: &str) -> bool { self.data[index] == value }
+
+    pub fn field_contains(&self, index: usize, value: &str) -> bool { self.data[index].contains(value) }
+
+    pub fn field_starts_with(&self, index: usize, value: &str) -> bool { self.data[index].starts_with(value) }
+
+    pub fn field_ends_with(&self, index: usize, value: &str) -> bool { self.data[index].ends_with(value) }
 
 }

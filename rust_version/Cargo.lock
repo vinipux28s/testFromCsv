@@ -418,6 +418,7 @@ name = "rust_version"
 version = "0.1.0"
 dependencies = [
  "crossterm",
+ "once_cell",
  "rand",
  "scraper",
 ]
