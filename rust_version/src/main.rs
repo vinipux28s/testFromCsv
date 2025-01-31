@@ -257,18 +257,4 @@ fn main() {
 }
 
 
-/*fn main(){
-    let input = "!(testing=testing || notcorrect*=notright) && startswith|=start";
-    //let result = condition::tokenize(input);
-    match condition::simplify_expression(&mut condition::tokenize(input)){
-        Ok(res) => {
-            println!("Result: {}", res);
-        }
-        Err(e) => {
-            println!("Error occurred: {}", e);
-        }
-    }
-
-}*/
-
 
