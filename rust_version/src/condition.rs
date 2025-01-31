@@ -68,7 +68,7 @@ pub fn tokenize(input: &str) -> Vec<String> {
             '*' | '|' | '$' => {
                 if let Some(next_char) = chars.get(i + 1) {
                     if *next_char == '=' {
-
+                        i += 1;
                         if !current_token.is_empty() {
                             tokens.push(current_token.clone());
                             current_token.clear();
