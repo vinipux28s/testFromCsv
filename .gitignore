@@ -1,6 +1,7 @@
 test.py
 build
 dist
+application/target/
 
 
 # Byte-compiled / optimized / DLL files

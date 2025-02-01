@@ -26,6 +26,8 @@ use crate::condition::{tokenize};
 --set_default_input - set default input file
 --set_default_output - set default output file
 --settings - show settings
+--where - set conditions whether line should be included
+--test - to run real-time test
 */
 
 //static ENV_ARGS: &Vec<String> = &std::env::args().collect();
@@ -52,41 +54,46 @@ fn parse_args() -> Option<Vec<String>>{
     ];
 
     for i in 0..env_args.len() {
-        if env_args[i] == "--help" {
-            println!("
-            -f - from column
-            -t - to column
-            -A - amount
-            -I - input file
-            -O output file
-            \n");
-            return None
-        } else if env_args[i] == "-f" {
-            args[0] = env_args[i + 1].clone();
-        } else if env_args[i] == "-t" {
-            args[1] = env_args[i+1].clone();
-        } else if env_args[i] == "-A" {
-            args[2] = env_args[i+1].clone();
-        } else if env_args[i] == "-I" {
-            args[3] = env_args[i+1].clone();
-        } else if env_args[i] == "-O" {
-            args[4] = env_args[i+1].clone();
-        } else if env_args[i] == "--set_default_input" {
-            settings.set_default_input(env_args[i+1].as_str());
-            settings.save(CACHE_FILE_NAME);
-            return None
-        }else if env_args[i] == "--set_default_output" {
-            settings.set_default_output(env_args[i+1].as_str());
-            settings.save(CACHE_FILE_NAME);
-            return None
-        }else if env_args[i] == "--settings" {
-            println!("{}", settings);
-            return None
-        } else if env_args[i] == "--test" {
-            args[5] = "1".to_string();
-        } else if env_args[i] == "--where" {
-            args[6] = env_args[i+1].clone();
+        match env_args[i].as_str() {
+            "--help" => {
+                println!("
+        -f - from column
+        -t - to column
+        -A - amount
+        -I - input file
+        -O output file
+        --set_default_input - set default input file
+        --set_default_output - set default output file
+        --settings - show settings
+        --where - set conditions whether line should be included
+        --test - to run real-time test
+        \n");
+                return None;
+            }
+            "-f" => args[0] = env_args[i + 1].clone(),
+            "-t" => args[1] = env_args[i + 1].clone(),
+            "-A" => args[2] = env_args[i + 1].clone(),
+            "-I" => args[3] = env_args[i + 1].clone(),
+            "-O" => args[4] = env_args[i + 1].clone(),
+            "--set_default_input" => {
+                settings.set_default_input(env_args[i + 1].as_str());
+                settings.save(CACHE_FILE_NAME);
+                return None;
+            }
+            "--set_default_output" => {
+                settings.set_default_output(env_args[i + 1].as_str());
+                settings.save(CACHE_FILE_NAME);
+                return None;
+            }
+            "--settings" => {
+                println!("{}", settings);
+                return None;
+            }
+            "--test" => args[5] = "1".to_string(),
+            "--where" => args[6] = env_args[i + 1].clone(),
+            _ => {}
         }
+
     }
 
     Some(args)
@@ -138,7 +145,7 @@ fn create_test_text(data: &Vec<(String, String)>) -> String {
 fn write_to_file(file_name: &str, data: &str){
     //write to output file
     let mut output_file:File;
-    match std::fs::File::create(file_name) {
+    match File::create(file_name) {
         Ok(result) => {
             output_file = result;
         }

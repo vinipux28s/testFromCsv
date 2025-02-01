@@ -210,6 +210,6 @@ pub fn simplify_expression(tokens: &mut Vec<String>, line: &Line) -> Result<bool
     }
 
 
-    Ok(tokens[0] == "%TRUE%")
+    Ok(tokens.len() == 0 || tokens[0] == "%TRUE%")
 }
 
