@@ -8,7 +8,7 @@ mod condition;
 mod utils;
 
 
-use std::process::exit;
+use std::process::{exit, Command};
 use std::fs::File;
 use std::io::{self, Write};
 use crossterm::{execute, terminal::{Clear, ClearType}};
@@ -67,6 +67,10 @@ fn parse_args() -> Option<Vec<String>>{
         --settings - show settings
         --where - set conditions whether line should be included
         --test - to run real-time test
+
+        Example:
+        1. [binary name] -I data.html -O test.txt -f WORD -t TRANSLATION -A 10 --where \"WORD = hello\"
+        2. [binary name] -A * --where \"(field *= hello || translation |= hello) && !(WORD = hello)\" --test
         \n");
                 return None;
             }
@@ -215,6 +219,7 @@ fn main() {
         write_to_file(&args[4], &output_string);
 
         println!("Test is successfully created and written in to {}\n", args[4]);
+        Command::new("notepad").arg(args[4].as_str()).spawn().expect("Failed to open file");
         exit(0);
 
     } else{
