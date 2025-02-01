@@ -16,7 +16,7 @@ impl Settings {
 
         let data: Vec<String> = match std::fs::read_to_string(CACHE_FILE_NAME) {
             Ok(res) => { res.split("\n").map(|x| x.to_string()).collect() }
-            Err(_) => { vec!["data.csv".to_string(), "test.txt".to_string()] }
+            Err(_) => { vec!["data.html".to_string(), "test.txt".to_string()] }
         };
 
 
